@@ -1,6 +1,6 @@
 const pool = require('../db/pool');
 const AppError = require('../utils/appError');
-const { validateEventInput } = require('../validators/events.validator');
+const { validateEventInput, validateEventSearchQuery } = require('../validators/events.validator');
 const { serializeEvent } = require('../serializers/events.serializer');
 
 const EVENT_COLUMNS = `
@@ -52,8 +52,58 @@ async function listUpcomingEvents(db = pool) {
   return rows.map(serializeEvent);
 }
 
+function escapeLike(value) {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
+/**
+ * Searches upcoming events by name, venue, category, date range, and/or price range.
+ */
+async function searchEvents(query, db = pool) {
+  const filters = validateEventSearchQuery(query);
+  const conditions = ['event_date > NOW()'];
+  const params = [];
+
+  const addCondition = (clauseBuilder, value) => {
+    params.push(value);
+    conditions.push(clauseBuilder(`$${params.length}`));
+  };
+
+  if (filters.name) {
+    addCondition((p) => `name ILIKE ${p} ESCAPE '\\'`, `%${escapeLike(filters.name)}%`);
+  }
+  if (filters.venue) {
+    addCondition((p) => `venue ILIKE ${p} ESCAPE '\\'`, `%${escapeLike(filters.venue)}%`);
+  }
+  if (filters.category) {
+    addCondition((p) => `LOWER(category) = LOWER(${p})`, filters.category);
+  }
+  if (filters.startDate) {
+    addCondition((p) => `event_date >= ${p}`, filters.startDate);
+  }
+  if (filters.endDate) {
+    addCondition((p) => `event_date <= ${p}`, filters.endDate);
+  }
+  if (filters.minPrice !== undefined) {
+    addCondition((p) => `ticket_price >= ${p}`, filters.minPrice);
+  }
+  if (filters.maxPrice !== undefined) {
+    addCondition((p) => `ticket_price <= ${p}`, filters.maxPrice);
+  }
+
+  const { rows } = await db.query(
+    `SELECT ${EVENT_COLUMNS}
+     FROM events
+     WHERE ${conditions.join(' AND ')}
+     ORDER BY event_date ASC`,
+    params
+  );
+  return rows.map(serializeEvent);
+}
+
 module.exports = {
   createEvent,
   listUpcomingEvents,
+  searchEvents,
   EVENT_COLUMNS,
 };

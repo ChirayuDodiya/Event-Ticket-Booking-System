@@ -18,4 +18,13 @@ async function listUpcoming(_req, res, next) {
   }
 }
 
-module.exports = { createEvent, listUpcoming };
+async function searchEvents(req, res, next) {
+  try {
+    const events = await eventsService.searchEvents(req.query);
+    res.status(200).json({ events });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { createEvent, listUpcoming, searchEvents };
