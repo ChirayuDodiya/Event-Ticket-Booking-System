@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AppShell from './components/AppShell';
+import EventsPage from './pages/EventsPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 
@@ -66,15 +67,7 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route
-            path="/"
-            element={
-              <SectionPlaceholder
-                title="Upcoming events"
-                description="Signed in. The upcoming events dashboard and search controls will be built here next."
-              />
-            }
-          />
+          <Route path="/" element={<EventsPage />} />
           <Route
             path="/bookings"
             element={
