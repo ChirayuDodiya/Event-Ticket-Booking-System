@@ -25,4 +25,25 @@ async function addSeats(req, res, next) {
   }
 }
 
-module.exports = { bookTickets, addSeats };
+async function listMyBookings(req, res, next) {
+  try {
+    const bookings = await bookingsService.getMyBookings(req.user.id);
+    res.status(200).json({ bookings });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function cancelBooking(req, res, next) {
+  try {
+    const booking = await bookingsService.cancelBooking({
+      userId: req.user.id,
+      bookingId: req.params.id,
+    });
+    res.status(200).json({ booking });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { bookTickets, addSeats, listMyBookings, cancelBooking };
