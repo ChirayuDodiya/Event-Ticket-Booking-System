@@ -1,11 +1,36 @@
 const AppError = require('../utils/appError');
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function validateUuid(value, label = 'id') {
+  if (typeof value !== 'string' || !UUID_RE.test(value)) {
+    throw new AppError(`Invalid ${label}`, 400);
+  }
+  return value;
+}
+
 function requireText(value, fieldLabel) {
   const trimmed = typeof value === 'string' ? value.trim() : '';
   if (!trimmed) {
     throw new AppError(`${fieldLabel} is required`, 400);
   }
   return trimmed;
+}
+
+function parseRequiredDate(raw, fieldLabel) {
+  const parsedDate = raw ? new Date(raw) : null;
+  if (!parsedDate || Number.isNaN(parsedDate.getTime())) {
+    throw new AppError(`A valid ${fieldLabel} is required`, 400);
+  }
+  return parsedDate.toISOString();
+}
+
+function parseNonNegativeWholeNumber(raw, fieldLabel) {
+  const value = typeof raw === 'number' ? raw : Number.NaN;
+  if (!Number.isInteger(value) || value < 0) {
+    throw new AppError(`${fieldLabel} must be a non-negative whole number`, 400);
+  }
+  return value;
 }
 
 function parseNonNegativeNumber(raw, fieldLabel) {
@@ -47,34 +72,44 @@ function parseOptionalDate(raw, fieldLabel, endOfDay = false) {
  * Validates and normalizes event creation payload.
  */
 function validateEventInput(payload = {}) {
-  const eventCode = requireText(payload.event_code, 'Event code');
-  const name = requireText(payload.name, 'Name');
-  const venue = requireText(payload.venue, 'Venue');
-  const category = requireText(payload.category, 'Category');
-
-  const parsedDate = payload.event_date ? new Date(payload.event_date) : null;
-  if (!parsedDate || Number.isNaN(parsedDate.getTime())) {
-    throw new AppError('A valid event_date is required', 400);
-  }
-
-  const ticketPrice = parseNonNegativeNumber(payload.ticket_price, 'ticket_price');
-
-  const rawSeats = payload.seats_available;
-  const seatsAvailable =
-    typeof rawSeats === 'number' ? rawSeats : Number.NaN;
-  if (!Number.isInteger(seatsAvailable) || seatsAvailable < 0) {
-    throw new AppError('seats_available must be a non-negative whole number', 400);
-  }
-
   return {
-    eventCode,
-    name,
-    venue,
-    category,
-    eventDate: parsedDate.toISOString(),
-    ticketPrice,
-    seatsAvailable,
+    eventCode: requireText(payload.event_code, 'Event code'),
+    name: requireText(payload.name, 'Name'),
+    venue: requireText(payload.venue, 'Venue'),
+    category: requireText(payload.category, 'Category'),
+    eventDate: parseRequiredDate(payload.event_date, 'event_date'),
+    ticketPrice: parseNonNegativeNumber(payload.ticket_price, 'ticket_price'),
+    seatsAvailable: parseNonNegativeWholeNumber(payload.seats_available, 'seats_available'),
   };
+}
+
+const UPDATE_FIELD_VALIDATORS = {
+  event_code: (v) => requireText(v, 'Event code'),
+  name: (v) => requireText(v, 'Name'),
+  venue: (v) => requireText(v, 'Venue'),
+  category: (v) => requireText(v, 'Category'),
+  event_date: (v) => parseRequiredDate(v, 'event_date'),
+  ticket_price: (v) => parseNonNegativeNumber(v, 'ticket_price'),
+  seats_available: (v) => parseNonNegativeWholeNumber(v, 'seats_available'),
+};
+
+/**
+ * Validates partial or full event update payloads and returns DB-column updates.
+ */
+function validateEventUpdateInput(payload = {}) {
+  const updates = {};
+
+  for (const [field, validate] of Object.entries(UPDATE_FIELD_VALIDATORS)) {
+    if (Object.prototype.hasOwnProperty.call(payload, field) && payload[field] !== undefined) {
+      updates[field] = validate(payload[field]);
+    }
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw new AppError('At least one event field is required for update', 400);
+  }
+
+  return updates;
 }
 
 /**
@@ -114,4 +149,10 @@ function validateEventSearchQuery(query = {}) {
   };
 }
 
-module.exports = { validateEventInput, validateEventSearchQuery, requireText };
+module.exports = {
+  validateUuid,
+  validateEventInput,
+  validateEventUpdateInput,
+  validateEventSearchQuery,
+  requireText,
+};

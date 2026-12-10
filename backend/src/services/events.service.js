@@ -1,6 +1,11 @@
 const pool = require('../db/pool');
 const AppError = require('../utils/appError');
-const { validateEventInput, validateEventSearchQuery } = require('../validators/events.validator');
+const {
+  validateUuid,
+  validateEventInput,
+  validateEventUpdateInput,
+  validateEventSearchQuery,
+} = require('../validators/events.validator');
 const { serializeEvent } = require('../serializers/events.serializer');
 
 const EVENT_COLUMNS = `
@@ -101,9 +106,59 @@ async function searchEvents(query, db = pool) {
   return rows.map(serializeEvent);
 }
 
+/**
+ * Updates an event by ID. Rejects duplicate event codes with 409.
+ */
+async function updateEvent(id, payload, db = pool) {
+  validateUuid(id, 'event id');
+  const updates = validateEventUpdateInput(payload);
+
+  const entries = Object.entries(updates);
+  const setClauses = entries.map(([col], idx) => `${col} = $${idx + 1}`);
+  setClauses.push('updated_at = NOW()');
+  const params = [...entries.map(([, value]) => value), id];
+
+  try {
+    const { rows } = await db.query(
+      `UPDATE events
+       SET ${setClauses.join(', ')}
+       WHERE id = $${params.length}
+       RETURNING ${EVENT_COLUMNS}`,
+      params
+    );
+    if (rows.length === 0) {
+      throw new AppError('Event not found', 404);
+    }
+    return serializeEvent(rows[0]);
+  } catch (err) {
+    if (err.code === '23505') {
+      throw new AppError('Event code already exists', 409);
+    }
+    throw err;
+  }
+}
+
+/**
+ * Deletes an event by ID.
+ */
+async function deleteEvent(id, db = pool) {
+  validateUuid(id, 'event id');
+
+  const { rows } = await db.query(
+    'DELETE FROM events WHERE id = $1 RETURNING id',
+    [id]
+  );
+  if (rows.length === 0) {
+    throw new AppError('Event not found', 404);
+  }
+  return { id: rows[0].id, message: 'Event deleted successfully' };
+}
+
 module.exports = {
   createEvent,
   listUpcomingEvents,
   searchEvents,
+  updateEvent,
+  deleteEvent,
   EVENT_COLUMNS,
 };
