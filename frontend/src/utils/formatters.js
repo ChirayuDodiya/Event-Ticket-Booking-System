@@ -7,9 +7,9 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 });
 
-const priceFormatter = new Intl.NumberFormat('en-US', {
+const priceFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
-  currency: 'USD',
+  currency: 'INR',
 });
 
 export function formatEventDate(value) {
@@ -20,7 +20,7 @@ export function formatEventDate(value) {
 
 export function formatPrice(amount) {
   const num = Number(amount);
-  if (!Number.isFinite(num)) return '$0.00';
+  if (!Number.isFinite(num)) return '₹0.00';
   return priceFormatter.format(num);
 }
 

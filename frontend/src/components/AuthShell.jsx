@@ -52,7 +52,7 @@ export default function AuthShell({ mode, title, subtitle, children }) {
                 <div>
                   <p className="text-xs text-muted">Standard admission</p>
                   <p className="text-lg font-semibold text-ink tabular-nums">
-                    $49.50
+                    ₹49.50
                   </p>
                 </div>
                 <span className="rounded-md border border-line bg-canvas px-3 py-1 text-xs font-medium text-muted">

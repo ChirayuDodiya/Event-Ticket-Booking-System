@@ -8,3 +8,4 @@ coverage/
 *.bundle
 .DS_Store
 graphify-out/
+backend/src/db/seedData.js
