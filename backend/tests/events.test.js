@@ -340,4 +340,173 @@ describe('Events API (Protected)', () => {
       expect(res.body.error).toEqual(expect.any(String));
     });
   });
+
+  describe('PUT /api/events/:id', () => {
+    let targetEvent;
+    let otherEvent;
+
+    beforeEach(async () => {
+      const res1 = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          event_code: `${TEST_CODE_PREFIX}UPD1`,
+          name: 'Original Name',
+          venue: 'Original Venue',
+          category: 'concert',
+          event_date: futureIso(10),
+          ticket_price: 50,
+          seats_available: 100,
+        });
+      targetEvent = res1.body.event;
+
+      const res2 = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          event_code: `${TEST_CODE_PREFIX}UPD2`,
+          name: 'Other Event',
+          venue: 'Other Venue',
+          category: 'sports',
+          event_date: futureIso(12),
+          ticket_price: 30,
+          seats_available: 60,
+        });
+      otherEvent = res2.body.event;
+    });
+
+    it('returns 401 without JWT and 403 for non-admin user', async () => {
+      const noAuth = await request(app)
+        .put(`/api/events/${targetEvent.id}`)
+        .send({ name: 'Updated' });
+      const nonAdmin = await request(app)
+        .put(`/api/events/${targetEvent.id}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ name: 'Updated' });
+
+      expect(noAuth.status).toBe(401);
+      expect(nonAdmin.status).toBe(403);
+    });
+
+    it('returns 400 for invalid UUID and 404 when event does not exist', async () => {
+      const badId = await request(app)
+        .put('/api/events/not-a-uuid')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'Updated' });
+      const missing = await request(app)
+        .put('/api/events/00000000-0000-4000-8000-000000000000')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'Updated' });
+
+      expect(badId.status).toBe(400);
+      expect(missing.status).toBe(404);
+    });
+
+    it('updates event details as admin (including keeping its own event_code)', async () => {
+      const newDate = futureIso(15);
+      const res = await request(app)
+        .put(`/api/events/${targetEvent.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          event_code: targetEvent.event_code,
+          name: 'Updated Name',
+          ticket_price: 79.5,
+          event_date: newDate,
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.event).toMatchObject({
+        id: targetEvent.id,
+        event_code: targetEvent.event_code,
+        name: 'Updated Name',
+        venue: 'Original Venue',
+        ticket_price: 79.5,
+        seats_available: 100,
+      });
+      expect(new Date(res.body.event.event_date).toISOString()).toBe(newDate);
+    });
+
+    it('rejects updating event_code to one used by another event with 409', async () => {
+      const res = await request(app)
+        .put(`/api/events/${targetEvent.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ event_code: otherEvent.event_code });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error).toMatch(/event code/i);
+    });
+
+    it.each([
+      ['empty payload', {}],
+      ['blank name', { name: '   ' }],
+      ['negative ticket_price', { ticket_price: -1 }],
+      ['fractional seats_available', { seats_available: 3.5 }],
+      ['invalid event_date', { event_date: 'bad-date' }],
+    ])('returns 400 for %s', async (_label, payload) => {
+      const res = await request(app)
+        .put(`/api/events/${targetEvent.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(payload);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toEqual(expect.any(String));
+    });
+  });
+
+  describe('DELETE /api/events/:id', () => {
+    let targetEvent;
+
+    beforeEach(async () => {
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          event_code: `${TEST_CODE_PREFIX}DEL1`,
+          name: 'Deletable Event',
+          venue: 'Main Hall',
+          category: 'theatre',
+          event_date: futureIso(8),
+          ticket_price: 45,
+          seats_available: 30,
+        });
+      targetEvent = res.body.event;
+    });
+
+    it('returns 401 without JWT and 403 for non-admin user', async () => {
+      const noAuth = await request(app).delete(`/api/events/${targetEvent.id}`);
+      const nonAdmin = await request(app)
+        .delete(`/api/events/${targetEvent.id}`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(noAuth.status).toBe(401);
+      expect(nonAdmin.status).toBe(403);
+    });
+
+    it('returns 400 for invalid UUID and 404 when event does not exist', async () => {
+      const badId = await request(app)
+        .delete('/api/events/not-a-uuid')
+        .set('Authorization', `Bearer ${adminToken}`);
+      const missing = await request(app)
+        .delete('/api/events/00000000-0000-4000-8000-000000000000')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(badId.status).toBe(400);
+      expect(missing.status).toBe(404);
+    });
+
+    it('deletes the event as admin and removes it from upcoming events', async () => {
+      const delRes = await request(app)
+        .delete(`/api/events/${targetEvent.id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(delRes.status).toBe(200);
+      expect(delRes.body.id).toBe(targetEvent.id);
+
+      const listRes = await request(app)
+        .get('/api/events')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(listRes.body.events.find((e) => e.id === targetEvent.id)).toBeUndefined();
+    });
+  });
 });
