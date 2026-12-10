@@ -3,6 +3,7 @@ const dotenv = require('dotenv');
 const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/auth.routes');
+const eventsRoutes = require('./routes/events.routes');
 
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
@@ -16,6 +17,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/events', eventsRoutes);
 
 app.use((err, _req, res, _next) => {
   if (err.type === 'entity.parse.failed') {
