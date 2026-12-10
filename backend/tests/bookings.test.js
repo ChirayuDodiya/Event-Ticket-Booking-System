@@ -258,4 +258,169 @@ describe('Bookings & Seat Inventory API (Protected)', () => {
       expect(res.body.error).toEqual(expect.any(String));
     });
   });
+
+  describe('GET /api/bookings/me', () => {
+    it('returns 401 when unauthenticated', async () => {
+      const res = await request(app).get('/api/bookings/me');
+      expect(res.status).toBe(401);
+    });
+
+    it('returns only the logged-in user bookings with event details ordered newest first', async () => {
+      const firstBook = await request(app)
+        .post(`/api/events/${upcomingEvent.id}/book`)
+        .set('Authorization', `Bearer ${userAuth.token}`)
+        .send({ tickets: 2 });
+      const secondBook = await request(app)
+        .post(`/api/events/${upcomingEvent.id}/book`)
+        .set('Authorization', `Bearer ${userAuth.token}`)
+        .send({ tickets: 1 });
+      await request(app)
+        .post(`/api/events/${upcomingEvent.id}/book`)
+        .set('Authorization', `Bearer ${otherUserAuth.token}`)
+        .send({ tickets: 4 });
+
+      const res = await request(app)
+        .get('/api/bookings/me')
+        .set('Authorization', `Bearer ${userAuth.token}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.bookings).toHaveLength(2);
+      expect(res.body.bookings.map((b) => b.id)).toEqual([
+        secondBook.body.booking.id,
+        firstBook.body.booking.id,
+      ]);
+      expect(res.body.bookings[0]).toMatchObject({
+        user_id: userAuth.user.id,
+        event_id: upcomingEvent.id,
+        tickets: 1,
+        total_price: 19.99,
+        status: 'confirmed',
+        event_code: upcomingEvent.event_code,
+        event_name: upcomingEvent.name,
+        venue: upcomingEvent.venue,
+        category: upcomingEvent.category,
+      });
+      expect(res.body.bookings[0].event_date).toBeDefined();
+    });
+  });
+
+  describe('POST /api/bookings/:id/cancel', () => {
+    let userBooking;
+
+    beforeEach(async () => {
+      const res = await request(app)
+        .post(`/api/events/${upcomingEvent.id}/book`)
+        .set('Authorization', `Bearer ${userAuth.token}`)
+        .send({ tickets: 3 });
+      userBooking = res.body.booking;
+    });
+
+    it('returns 401 when unauthenticated', async () => {
+      const res = await request(app).post(`/api/bookings/${userBooking.id}/cancel`);
+      expect(res.status).toBe(401);
+    });
+
+    it('returns 400 for invalid booking UUID and 404 when booking does not exist', async () => {
+      const badId = await request(app)
+        .post('/api/bookings/not-a-uuid/cancel')
+        .set('Authorization', `Bearer ${userAuth.token}`);
+      const missing = await request(app)
+        .post('/api/bookings/00000000-0000-4000-8000-000000000000/cancel')
+        .set('Authorization', `Bearer ${userAuth.token}`);
+
+      expect(badId.status).toBe(400);
+      expect(missing.status).toBe(404);
+    });
+
+    it('forbids another user (including admin) from cancelling someone else booking with 403', async () => {
+      const otherRes = await request(app)
+        .post(`/api/bookings/${userBooking.id}/cancel`)
+        .set('Authorization', `Bearer ${otherUserAuth.token}`);
+      const adminRes = await request(app)
+        .post(`/api/bookings/${userBooking.id}/cancel`)
+        .set('Authorization', `Bearer ${adminAuth.token}`);
+
+      expect(otherRes.status).toBe(403);
+      expect(adminRes.status).toBe(403);
+
+      const { rows } = await pool.query('SELECT seats_available FROM events WHERE id = $1', [
+        upcomingEvent.id,
+      ]);
+      expect(rows[0].seats_available).toBe(7);
+    });
+
+    it('cancels booking, marks status cancelled, and restores seats_available', async () => {
+      const res = await request(app)
+        .post(`/api/bookings/${userBooking.id}/cancel`)
+        .set('Authorization', `Bearer ${userAuth.token}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.booking).toMatchObject({
+        id: userBooking.id,
+        status: 'cancelled',
+        tickets: 3,
+        total_price: 59.97,
+      });
+
+      const { rows } = await pool.query('SELECT seats_available FROM events WHERE id = $1', [
+        upcomingEvent.id,
+      ]);
+      expect(rows[0].seats_available).toBe(10);
+    });
+
+    it('rejects cancelling an already cancelled booking without adding seats twice', async () => {
+      await request(app)
+        .post(`/api/bookings/${userBooking.id}/cancel`)
+        .set('Authorization', `Bearer ${userAuth.token}`);
+
+      const secondCancel = await request(app)
+        .post(`/api/bookings/${userBooking.id}/cancel`)
+        .set('Authorization', `Bearer ${userAuth.token}`);
+
+      expect(secondCancel.status).toBe(400);
+      expect(secondCancel.body.error).toMatch(/already cancelled/i);
+
+      const { rows } = await pool.query('SELECT seats_available FROM events WHERE id = $1', [
+        upcomingEvent.id,
+      ]);
+      expect(rows[0].seats_available).toBe(10);
+    });
+
+    it('rejects cancelling after the event has already started without restoring seats', async () => {
+      await pool.query('UPDATE events SET event_date = $1 WHERE id = $2', [
+        futureIso(-1),
+        upcomingEvent.id,
+      ]);
+
+      const res = await request(app)
+        .post(`/api/bookings/${userBooking.id}/cancel`)
+        .set('Authorization', `Bearer ${userAuth.token}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/started/i);
+
+      const { rows } = await pool.query('SELECT seats_available FROM events WHERE id = $1', [
+        upcomingEvent.id,
+      ]);
+      expect(rows[0].seats_available).toBe(7);
+    });
+
+    it('prevents double-restoring seats under concurrent cancel requests', async () => {
+      const [resA, resB] = await Promise.all([
+        request(app)
+          .post(`/api/bookings/${userBooking.id}/cancel`)
+          .set('Authorization', `Bearer ${userAuth.token}`),
+        request(app)
+          .post(`/api/bookings/${userBooking.id}/cancel`)
+          .set('Authorization', `Bearer ${userAuth.token}`),
+      ]);
+
+      expect([resA.status, resB.status].sort()).toEqual([200, 400]);
+
+      const { rows } = await pool.query('SELECT seats_available FROM events WHERE id = $1', [
+        upcomingEvent.id,
+      ]);
+      expect(rows[0].seats_available).toBe(10);
+    });
+  });
 });
