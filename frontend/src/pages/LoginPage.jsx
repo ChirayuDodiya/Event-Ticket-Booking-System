@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import AuthFormField from '../components/AuthFormField';
 import AuthShell from '../components/AuthShell';
 import { useAuth } from '../context/AuthContext';
@@ -41,12 +41,12 @@ export default function LoginPage() {
     <AuthShell
       mode="login"
       title="Sign in to StagePass"
-      subtitle="Enter your account email and password to view events and bookings."
+      subtitle="Access upcoming events and your bookings."
     >
       {error ? (
         <div
           role="alert"
-          className="mb-5 rounded-lg border border-danger/30 bg-red-50 px-3.5 py-2.5 text-sm text-danger"
+          className="mb-3 rounded-lg border border-danger/30 bg-danger-bg px-3 py-2 text-sm text-danger"
         >
           {error}
         </div>
@@ -61,7 +61,7 @@ export default function LoginPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="username"
-          hint="Format: you@example.com"
+          hint="you@example.com"
           errorMessage="Enter a valid email address."
           enterKeyHint="next"
           isIdentifier
@@ -82,18 +82,11 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-2 min-h-12 w-full rounded-lg bg-accent px-4 py-3 text-base font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-1 min-h-10 w-full rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
-
-      <p className="mt-5 text-sm text-muted">
-        New to StagePass?{' '}
-        <Link to="/register" className="font-medium text-accent hover:underline">
-          Create an account
-        </Link>
-      </p>
     </AuthShell>
   );
 }

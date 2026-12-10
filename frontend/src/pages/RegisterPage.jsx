@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import AuthFormField from '../components/AuthFormField';
 import AuthShell from '../components/AuthShell';
 import { useAuth } from '../context/AuthContext';
@@ -39,12 +39,12 @@ export default function RegisterPage() {
     <AuthShell
       mode="register"
       title="Create your account"
-      subtitle="Register once to book upcoming events and manage your passes."
+      subtitle="Book upcoming events and manage your passes."
     >
       {error ? (
         <div
           role="alert"
-          className="mb-5 rounded-lg border border-danger/30 bg-red-50 px-3.5 py-2.5 text-sm text-danger"
+          className="mb-3 rounded-lg border border-danger/30 bg-danger-bg px-3 py-2 text-sm text-danger"
         >
           {error}
         </div>
@@ -71,7 +71,7 @@ export default function RegisterPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="username"
-          hint="Format: you@example.com"
+          hint="you@example.com"
           errorMessage="Enter a valid email address."
           enterKeyHint="next"
           isIdentifier
@@ -85,7 +85,7 @@ export default function RegisterPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password"
-          hint="At least 6 characters"
+          hint="min 6 chars"
           minLength={6}
           errorMessage="Password must be at least 6 characters."
           enterKeyHint="done"
@@ -94,18 +94,11 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-2 min-h-12 w-full rounded-lg bg-accent px-4 py-3 text-base font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-1 min-h-10 w-full rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? 'Creating account...' : 'Create account'}
         </button>
       </form>
-
-      <p className="mt-5 text-sm text-muted">
-        Already have an account?{' '}
-        <Link to="/login" className="font-medium text-accent hover:underline">
-          Sign in
-        </Link>
-      </p>
     </AuthShell>
   );
 }

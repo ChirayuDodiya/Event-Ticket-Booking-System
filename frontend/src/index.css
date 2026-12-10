@@ -1,19 +1,48 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #F7F7F5;
-  --color-surface: #FFFFFF;
-  --color-ink: #12151C;
-  --color-muted: #586174;
-  --color-accent: #1D4ED8;
-  --color-accent-hover: #1E40AF;
-  --color-warn: #B45309;
-  --color-ok: #15803D;
-  --color-danger: #B91C1C;
-  --color-line: #E2E6EE;
+  --color-canvas: var(--theme-canvas);
+  --color-surface: var(--theme-surface);
+  --color-ink: var(--theme-ink);
+  --color-muted: var(--theme-muted);
+  --color-accent: var(--theme-accent);
+  --color-accent-hover: var(--theme-accent-hover);
+  --color-accent-fg: var(--theme-accent-fg);
+  --color-warn: var(--theme-warn);
+  --color-ok: var(--theme-ok);
+  --color-danger: var(--theme-danger);
+  --color-danger-bg: var(--theme-danger-bg);
+  --color-line: var(--theme-line);
 
   --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --theme-canvas: light-dark(#F7F7F5, #0E131D);
+  --theme-surface: light-dark(#FFFFFF, #161D2B);
+  --theme-ink: light-dark(#12151C, #F1F4F9);
+  --theme-muted: light-dark(#586174, #9BA6BC);
+  --theme-accent: light-dark(#1D4ED8, #60A5FA);
+  --theme-accent-hover: light-dark(#1E40AF, #93C5FD);
+  --theme-accent-fg: light-dark(#FFFFFF, #0B1220);
+  --theme-warn: light-dark(#B45309, #FBBF24);
+  --theme-ok: light-dark(#15803D, #4ADE80);
+  --theme-danger: light-dark(#B91C1C, #FCA5A5);
+  --theme-danger-bg: light-dark(#FEF2F2, #34161D);
+  --theme-line: light-dark(#E2E6EE, #283244);
+  --theme-input-border: light-dark(#C5CDDC, #3A465C);
+  --theme-input-border-hover: light-dark(#8A95AA, #5B6B87);
+  --theme-badge-bg: light-dark(#EFF6FF, #1E293B);
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
 }
 
 @layer base {
@@ -42,23 +71,23 @@
 
 .field-input {
   width: 100%;
-  min-height: 48px;
+  min-height: 40px;
   font-size: 1rem;
   border-radius: 0.5rem;
-  border: 1px solid #C5CDDC;
+  border: 1px solid var(--theme-input-border);
   background-color: var(--color-surface);
   color: var(--color-ink);
-  padding: 0.625rem 0.875rem;
+  padding: 0.4375rem 0.75rem;
   transition: border-color 120ms ease, background-color 120ms ease;
 }
 
 .field-input:hover:not(:disabled) {
-  border-color: #8A95AA;
+  border-color: var(--theme-input-border-hover);
 }
 
 .field-input:user-invalid {
   border-color: var(--color-danger);
-  background-color: #FEF2F2;
+  background-color: var(--color-danger-bg);
 }
 
 .field-input:user-invalid + .field-error {
@@ -67,8 +96,8 @@
 
 .field-error {
   display: none;
-  margin-top: 0.375rem;
-  font-size: 0.875rem;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
   color: var(--color-danger);
 }
 
