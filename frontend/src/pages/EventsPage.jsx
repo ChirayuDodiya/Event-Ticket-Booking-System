@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EMPTY_FILTERS, searchEvents } from '../api/events.api';
+import BookingModal from '../components/BookingModal';
 import EventCard from '../components/EventCard';
 import EventSearchBar from '../components/EventSearchBar';
 import { useAuth } from '../context/AuthContext';
+import { formatPrice } from '../utils/formatters';
 
 export default function EventsPage() {
   const { isAdmin, logout } = useAuth();
@@ -12,6 +14,8 @@ export default function EventsPage() {
   const [activeFilters, setActiveFilters] = useState(EMPTY_FILTERS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
 
   const hasActiveFilters = Object.values(activeFilters).some(
     (v) => String(v).trim() !== ''
@@ -53,6 +57,22 @@ export default function EventsPage() {
     setActiveFilters({ ...EMPTY_FILTERS });
   }
 
+  function handleBookingSuccess(booking, bookedEvent) {
+    setSelectedEvent(null);
+    setEvents((prev) =>
+      prev.map((item) =>
+        item.id === bookedEvent.id
+          ? { ...item, seats_available: Math.max(0, item.seats_available - booking.tickets) }
+          : item
+      )
+    );
+    setConfirmation({
+      eventName: bookedEvent.name,
+      tickets: booking.tickets,
+      totalPrice: booking.total_price,
+    });
+  }
+
   return (
     <section aria-labelledby="events-heading">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -87,6 +107,32 @@ export default function EventsPage() {
         categories={knownCategories}
         disabled={loading}
       />
+
+      {confirmation ? (
+        <div
+          role="status"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ok/30 bg-emerald-500/10 px-4 py-3 text-sm text-ok"
+        >
+          <span>
+            Booked {confirmation.tickets}{' '}
+            {confirmation.tickets === 1 ? 'ticket' : 'tickets'} for{' '}
+            <strong>{confirmation.eventName}</strong> ({formatPrice(confirmation.totalPrice)}).
+          </span>
+          <div className="flex items-center gap-3">
+            <Link to="/bookings" className="font-semibold underline">
+              View My Bookings
+            </Link>
+            <button
+              type="button"
+              onClick={() => setConfirmation(null)}
+              aria-label="Dismiss confirmation"
+              className="text-xs font-medium hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {error ? (
         <div
@@ -151,10 +197,17 @@ export default function EventsPage() {
       {!loading && !error && events.length > 0 ? (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
-            <EventCard key={event.id} event={event} />
+            <EventCard key={event.id} event={event} onBook={setSelectedEvent} />
           ))}
         </div>
       ) : null}
+
+      <BookingModal
+        event={selectedEvent}
+        onClose={() => setSelectedEvent(null)}
+        onBooked={handleBookingSuccess}
+        onUnauthorized={logout}
+      />
     </section>
   );
 }

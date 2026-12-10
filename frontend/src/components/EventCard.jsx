@@ -1,6 +1,12 @@
 import { formatCategory, formatEventDate, formatPrice } from '../utils/formatters';
 
-function getSeatBadge(seats) {
+function getSeatBadge(seats, hasStarted) {
+  if (hasStarted) {
+    return {
+      text: 'Event started',
+      className: 'bg-danger-bg text-danger border border-danger/30',
+    };
+  }
   if (seats <= 0) {
     return {
       text: 'Sold out',
@@ -20,20 +26,32 @@ function getSeatBadge(seats) {
 }
 
 /**
- * Ticket-stub card displaying an upcoming event's details, price, and seat status.
+ * Ticket-stub card displaying an upcoming event's details, price, seat status, and Book action.
  */
-export default function EventCard({ event }) {
-  const seatBadge = getSeatBadge(event.seats_available);
+export default function EventCard({ event, onBook }) {
+  const isSoldOut = event.seats_available <= 0;
+  const eventTimestamp = Date.parse(event.event_date);
+  const hasStarted = !Number.isNaN(eventTimestamp) && eventTimestamp <= Date.now();
+  const isBookDisabled = isSoldOut || hasStarted;
+  const seatBadge = getSeatBadge(event.seats_available, hasStarted);
 
   return (
     <article className="flex flex-col justify-between overflow-hidden rounded-xl border border-line bg-surface p-5">
       <div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="rounded-md bg-[var(--theme-badge-bg)] px-2.5 py-0.5 text-xs font-medium text-accent">
-            {formatCategory(event.category)}
-          </span>
-          <span className="text-xs font-medium text-muted tabular-nums">
-            {event.event_code}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-[var(--theme-badge-bg)] px-2.5 py-0.5 text-xs font-medium text-accent">
+              {formatCategory(event.category)}
+            </span>
+            <span className="text-xs font-medium text-muted tabular-nums">
+              {event.event_code}
+            </span>
+          </div>
+
+          <span
+            className={`rounded-md px-2 py-0.5 text-xs font-medium tabular-nums ${seatBadge.className}`}
+          >
+            {seatBadge.text}
           </span>
         </div>
 
@@ -63,11 +81,21 @@ export default function EventCard({ event }) {
           </span>
         </div>
 
-        <span
-          className={`rounded-md px-2.5 py-1 text-xs font-medium tabular-nums ${seatBadge.className}`}
+        <button
+          type="button"
+          onClick={() => onBook?.(event)}
+          disabled={isBookDisabled}
+          title={
+            hasStarted
+              ? 'This event has already started'
+              : isSoldOut
+                ? 'This event is sold out'
+                : `Book tickets for ${event.name}`
+          }
+          className="min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45"
         >
-          {seatBadge.text}
-        </span>
+          Book
+        </button>
       </div>
     </article>
   );
