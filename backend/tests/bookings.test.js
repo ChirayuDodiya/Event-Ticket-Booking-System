@@ -124,6 +124,17 @@ describe('Bookings & Seat Inventory API (Protected)', () => {
         upcomingEvent.id,
       ]);
       expect(rows[0].seats_available).toBe(7);
+
+      // Snapshot invariant: later price edits must not alter existing booking total_price
+      await request(app)
+        .put(`/api/events/${upcomingEvent.id}`)
+        .set('Authorization', `Bearer ${adminAuth.token}`)
+        .send({ ticket_price: 99.99 });
+
+      const myRes = await request(app)
+        .get('/api/bookings/me')
+        .set('Authorization', `Bearer ${userAuth.token}`);
+      expect(myRes.body.bookings[0].total_price).toBe(59.97);
     });
 
     it.each([
@@ -160,6 +171,26 @@ describe('Bookings & Seat Inventory API (Protected)', () => {
         upcomingEvent.id,
       ]);
       expect(rows[0].seats_available).toBe(10);
+    });
+
+    it('allows booking exact remaining seats to 0 and rejects subsequent booking on sold-out event', async () => {
+      const fullBook = await request(app)
+        .post(`/api/events/${upcomingEvent.id}/book`)
+        .set('Authorization', `Bearer ${userAuth.token}`)
+        .send({ tickets: 10 });
+      expect(fullBook.status).toBe(201);
+
+      const soldOutBook = await request(app)
+        .post(`/api/events/${upcomingEvent.id}/book`)
+        .set('Authorization', `Bearer ${otherUserAuth.token}`)
+        .send({ tickets: 1 });
+      expect(soldOutBook.status).toBe(400);
+      expect(soldOutBook.body.error).toMatch(/seat/i);
+
+      const { rows } = await pool.query('SELECT seats_available FROM events WHERE id = $1', [
+        upcomingEvent.id,
+      ]);
+      expect(rows[0].seats_available).toBe(0);
     });
 
     it('rejects booking a past event without changing seats', async () => {

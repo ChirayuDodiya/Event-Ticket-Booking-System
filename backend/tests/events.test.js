@@ -95,6 +95,15 @@ describe('Events API (Protected)', () => {
       });
       expect(res.body.event.id).toBeDefined();
       expect(new Date(res.body.event.event_date).toISOString()).toBe(payload.event_date);
+
+      const secondRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...payload, event_code: `${TEST_CODE_PREFIX}002` });
+
+      expect(secondRes.status).toBe(201);
+      expect(secondRes.body.event.id).toBeDefined();
+      expect(secondRes.body.event.id).not.toBe(res.body.event.id);
     });
 
     it('rejects duplicate event_code with 409', async () => {
