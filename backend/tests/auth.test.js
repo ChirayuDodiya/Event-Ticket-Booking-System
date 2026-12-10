@@ -142,4 +142,45 @@ describe('Auth API', () => {
       expect(res.body.error).toEqual(expect.any(String));
     });
   });
+
+  describe('seedAdmin', () => {
+    it('creates an admin account and promotes an existing user idempotently', async () => {
+      const { seedAdmin } = require('../src/db/seedAdmin');
+
+      const created = await seedAdmin({
+        name: 'Seed Admin',
+        email: `seedadmin${TEST_DOMAIN}`,
+        password: 'adminpassword123',
+      });
+      expect(created).toMatchObject({
+        name: 'Seed Admin',
+        email: `seedadmin${TEST_DOMAIN}`,
+        role: 'admin',
+      });
+
+      const loginRes = await request(app).post('/api/auth/login').send({
+        email: `seedadmin${TEST_DOMAIN}`,
+        password: 'adminpassword123',
+      });
+      expect(loginRes.status).toBe(200);
+      expect(loginRes.body.user.role).toBe('admin');
+
+      await request(app).post('/api/auth/register').send({
+        name: 'Normal User',
+        email: `promote${TEST_DOMAIN}`,
+        password: 'userpass123',
+      });
+      const promoted = await seedAdmin({
+        name: 'Promoted Admin',
+        email: `promote${TEST_DOMAIN}`,
+        password: 'newadminpass123',
+      });
+      expect(promoted.role).toBe('admin');
+    });
+
+    it('rejects missing or invalid admin credentials', async () => {
+      const { seedAdmin } = require('../src/db/seedAdmin');
+      await expect(seedAdmin({ name: 'Admin', email: '', password: '123' })).rejects.toThrow();
+    });
+  });
 });
