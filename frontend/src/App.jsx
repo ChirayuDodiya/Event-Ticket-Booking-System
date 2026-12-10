@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AppShell from './components/AppShell';
+import AdminPage from './pages/AdminPage';
+import BookingsPage from './pages/BookingsPage';
 import EventsPage from './pages/EventsPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -28,15 +30,6 @@ function GuestOnly({ children }) {
     return <Navigate to="/" replace />;
   }
   return children;
-}
-
-function SectionPlaceholder({ title, description }) {
-  return (
-    <section className="max-w-xl rounded-xl border border-line bg-surface p-6">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <p className="mt-2 text-sm text-muted">{description}</p>
-    </section>
-  );
 }
 
 export default function App() {
@@ -68,23 +61,12 @@ export default function App() {
           }
         >
           <Route path="/" element={<EventsPage />} />
-          <Route
-            path="/bookings"
-            element={
-              <SectionPlaceholder
-                title="My Bookings"
-                description="Your confirmed and cancelled bookings will appear here next."
-              />
-            }
-          />
+          <Route path="/bookings" element={<BookingsPage />} />
           <Route
             path="/admin"
             element={
               <RequireAdmin>
-                <SectionPlaceholder
-                  title="Admin event management"
-                  description="Forms to add, update, delete events, and add seats will appear here next."
-                />
+                <AdminPage />
               </RequireAdmin>
             }
           />

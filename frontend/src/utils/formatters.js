@@ -29,3 +29,12 @@ export function formatCategory(category) {
   const clean = String(category).trim();
   return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
 }
+
+export function toDateTimeLocalValue(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
