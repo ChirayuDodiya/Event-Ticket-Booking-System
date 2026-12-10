@@ -190,4 +190,154 @@ describe('Events API (Protected)', () => {
       expect(testEvents[0].ticket_price).toBe(35);
     });
   });
+
+  describe('GET /api/events/search', () => {
+    beforeEach(async () => {
+      await pool.query(
+        `INSERT INTO events (event_code, name, venue, category, event_date, ticket_price, seats_available)
+         VALUES ($1, 'Past Rock Night', 'Old Arena', 'concert', $2, 40.00, 10)`,
+        [`${TEST_CODE_PREFIX}S_PAST`, futureIso(-3)]
+      );
+
+      const seeds = [
+        {
+          event_code: `${TEST_CODE_PREFIX}S_ROCK`,
+          name: 'Midnight Rock Concert',
+          venue: 'Grand Arena',
+          category: 'concert',
+          event_date: futureIso(5),
+          ticket_price: 50,
+          seats_available: 80,
+        },
+        {
+          event_code: `${TEST_CODE_PREFIX}S_JAZZ`,
+          name: 'Evening Jazz Gala',
+          venue: 'Blue Note Hall',
+          category: 'concert',
+          event_date: futureIso(12),
+          ticket_price: 120,
+          seats_available: 40,
+        },
+        {
+          event_code: `${TEST_CODE_PREFIX}S_CONF`,
+          name: 'Node & Postgres Summit',
+          venue: 'Grand Convention Hub',
+          category: 'conference',
+          event_date: futureIso(20),
+          ticket_price: 200,
+          seats_available: 150,
+        },
+        {
+          event_code: `${TEST_CODE_PREFIX}S_SPORT`,
+          name: 'City Derby Finals',
+          venue: 'Metro Stadium',
+          category: 'sports',
+          event_date: futureIso(30),
+          ticket_price: 25,
+          seats_available: 500,
+        },
+      ];
+
+      for (const event of seeds) {
+        await request(app)
+          .post('/api/events')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(event);
+      }
+    });
+
+    it('returns 401 without a valid JWT', async () => {
+      const res = await request(app).get('/api/events/search?name=rock');
+      expect(res.status).toBe(401);
+    });
+
+    it('filters by name case-insensitively and excludes past events', async () => {
+      const res = await request(app)
+        .get('/api/events/search')
+        .query({ name: 'rock' })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.events.map((e) => e.event_code)).toEqual([`${TEST_CODE_PREFIX}S_ROCK`]);
+    });
+
+    it('filters by venue case-insensitively', async () => {
+      const res = await request(app)
+        .get('/api/events/search')
+        .query({ venue: 'grand' })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.events.map((e) => e.event_code)).toEqual([
+        `${TEST_CODE_PREFIX}S_ROCK`,
+        `${TEST_CODE_PREFIX}S_CONF`,
+      ]);
+    });
+
+    it('filters by category case-insensitively', async () => {
+      const res = await request(app)
+        .get('/api/events/search')
+        .query({ category: 'CONCERT' })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.events.map((e) => e.event_code)).toEqual([
+        `${TEST_CODE_PREFIX}S_ROCK`,
+        `${TEST_CODE_PREFIX}S_JAZZ`,
+      ]);
+    });
+
+    it('filters by date range (start_date and end_date)', async () => {
+      const res = await request(app)
+        .get('/api/events/search')
+        .query({ start_date: futureIso(10), end_date: futureIso(25) })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.events.map((e) => e.event_code)).toEqual([
+        `${TEST_CODE_PREFIX}S_JAZZ`,
+        `${TEST_CODE_PREFIX}S_CONF`,
+      ]);
+    });
+
+    it('filters by price range and combines multiple criteria', async () => {
+      const priceOnly = await request(app)
+        .get('/api/events/search')
+        .query({ min_price: 40, max_price: 130 })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(priceOnly.status).toBe(200);
+      expect(priceOnly.body.events.map((e) => e.event_code)).toEqual([
+        `${TEST_CODE_PREFIX}S_ROCK`,
+        `${TEST_CODE_PREFIX}S_JAZZ`,
+      ]);
+
+      const combined = await request(app)
+        .get('/api/events/search')
+        .query({ category: 'concert', max_price: 80 })
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(combined.status).toBe(200);
+      expect(combined.body.events.map((e) => e.event_code)).toEqual([
+        `${TEST_CODE_PREFIX}S_ROCK`,
+      ]);
+    });
+
+    it.each([
+      ['invalid start_date', { start_date: 'not-a-date' }],
+      ['invalid end_date', { end_date: 'not-a-date' }],
+      ['start_date after end_date', { start_date: futureIso(20), end_date: futureIso(5) }],
+      ['negative min_price', { min_price: '-10' }],
+      ['invalid max_price', { max_price: 'abc' }],
+      ['min_price greater than max_price', { min_price: '100', max_price: '50' }],
+    ])('returns 400 for %s', async (_label, query) => {
+      const res = await request(app)
+        .get('/api/events/search')
+        .query(query)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toEqual(expect.any(String));
+    });
+  });
 });
