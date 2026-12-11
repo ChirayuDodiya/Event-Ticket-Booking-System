@@ -7,8 +7,9 @@ import {
   updateEvent,
 } from '../api/events.api';
 import AdminEventForm from '../components/AdminEventForm';
+import CategoryBadge from '../components/CategoryBadge';
 import { useAuth } from '../context/AuthContext';
-import { formatCategory, formatEventDate, formatPrice } from '../utils/formatters';
+import { formatEventDate, formatPrice } from '../utils/formatters';
 
 export default function AdminPage() {
   const { logout } = useAuth();
@@ -123,6 +124,9 @@ export default function AdminPage() {
     }
   }
 
+  const totalSeats = events.reduce((sum, e) => sum + Math.max(0, e.seats_available), 0);
+  const soldOutCount = events.filter((e) => e.seats_available <= 0).length;
+
   return (
     <section aria-labelledby="admin-heading">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -131,7 +135,7 @@ export default function AdminPage() {
             Admin event management
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Create, edit, delete upcoming events, and top up available seats.
+            Create, edit, delete upcoming events, and manage seat inventory.
           </p>
         </div>
 
@@ -144,6 +148,29 @@ export default function AdminPage() {
           {loading ? 'Refreshing...' : 'Refresh'}
         </button>
       </div>
+
+      {!loading ? (
+        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-line bg-surface px-4 py-3">
+            <span className="text-xs text-muted">Upcoming events</span>
+            <p className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">
+              {events.length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-line bg-surface px-4 py-3">
+            <span className="text-xs text-muted">Total seats open</span>
+            <p className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">
+              {totalSeats.toLocaleString()}
+            </p>
+          </div>
+          <div className="rounded-xl border border-line bg-surface px-4 py-3">
+            <span className="text-xs text-muted">Sold-out events</span>
+            <p className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">
+              {soldOutCount}
+            </p>
+          </div>
+        </div>
+      ) : null}
 
       {notice ? (
         <div
@@ -184,10 +211,10 @@ export default function AdminPage() {
         isSubmitting={isSaving}
       />
 
-      <div className="rounded-xl border border-line bg-surface p-5">
+      <div className="ticket-card rounded-xl border border-line bg-surface p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id="admin-events-caption" className="text-lg font-semibold text-ink">
-            Upcoming events ({events.length})
+            Event inventory ({events.length})
           </h2>
         </div>
 
@@ -222,9 +249,18 @@ export default function AdminPage() {
                   const isConfirmingDelete = confirmDeleteId === event.id;
                   const isDeleting = deletingId === event.id;
                   const isAdding = addingSeatsId === event.id;
+                  const seatBadgeClass =
+                    event.seats_available <= 0
+                      ? 'text-danger'
+                      : event.seats_available <= 5
+                        ? 'text-warn'
+                        : 'text-ink';
 
                   return (
-                    <tr key={event.id} className="border-b border-line last:border-b-0">
+                    <tr
+                      key={event.id}
+                      className="border-b border-line transition-colors hover:bg-canvas/60 last:border-b-0"
+                    >
                       <th scope="row" className="py-3 pr-3 font-medium text-ink">
                         <div>{event.name}</div>
                         <div className="text-xs font-normal text-muted">{event.venue}</div>
@@ -233,7 +269,7 @@ export default function AdminPage() {
                         {event.event_code}
                       </td>
                       <td data-label="Category" className="py-3 pr-3">
-                        {formatCategory(event.category)}
+                        <CategoryBadge category={event.category} />
                       </td>
                       <td data-label="Date" className="py-3 pr-3 text-muted tabular-nums">
                         {formatEventDate(event.event_date)}
@@ -241,7 +277,7 @@ export default function AdminPage() {
                       <td data-label="Price" className="py-3 pr-3 font-medium tabular-nums">
                         {formatPrice(event.ticket_price)}
                       </td>
-                      <td data-label="Seats" className="py-3 pr-3 font-medium tabular-nums">
+                      <td data-label="Seats" className={`py-3 pr-3 font-semibold tabular-nums ${seatBadgeClass}`}>
                         {event.seats_available}
                       </td>
                       <td data-label="Add seats" className="py-3 pr-3">

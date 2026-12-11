@@ -21,10 +21,10 @@
 :root {
   color-scheme: light dark;
 
-  --theme-canvas: light-dark(#F7F7F5, #0E131D);
-  --theme-surface: light-dark(#FFFFFF, #161D2B);
+  --theme-canvas: light-dark(#F6F7F9, #0B101B);
+  --theme-surface: light-dark(#FFFFFF, #141B29);
   --theme-ink: light-dark(#12151C, #F1F4F9);
-  --theme-muted: light-dark(#586174, #9BA6BC);
+  --theme-muted: light-dark(#566074, #9BA6BC);
   --theme-accent: light-dark(#1D4ED8, #60A5FA);
   --theme-accent-hover: light-dark(#1E40AF, #93C5FD);
   --theme-accent-fg: light-dark(#FFFFFF, #0B1220);
@@ -32,10 +32,27 @@
   --theme-ok: light-dark(#15803D, #4ADE80);
   --theme-danger: light-dark(#B91C1C, #FCA5A5);
   --theme-danger-bg: light-dark(#FEF2F2, #34161D);
-  --theme-line: light-dark(#E2E6EE, #283244);
+  --theme-line: light-dark(#E2E6EF, #263145);
   --theme-input-border: light-dark(#C5CDDC, #3A465C);
   --theme-input-border-hover: light-dark(#8A95AA, #5B6B87);
   --theme-badge-bg: light-dark(#EFF6FF, #1E293B);
+  --theme-card-shadow: light-dark(0 1px 2px rgba(18, 21, 28, 0.04), 0 1px 3px rgba(0, 0, 0, 0.25));
+
+  --cat-concert-bar: light-dark(#1D4ED8, #60A5FA);
+  --cat-concert-fg: light-dark(#1D4ED8, #93C5FD);
+  --cat-concert-bg: light-dark(#EFF6FF, rgba(59, 130, 246, 0.15));
+
+  --cat-conference-bar: light-dark(#6D28D9, #A78BFA);
+  --cat-conference-fg: light-dark(#6D28D9, #C4B5FD);
+  --cat-conference-bg: light-dark(#F5F3FF, rgba(139, 92, 246, 0.15));
+
+  --cat-sports-bar: light-dark(#0F766E, #2DD4BF);
+  --cat-sports-fg: light-dark(#0F766E, #5EEAD4);
+  --cat-sports-bg: light-dark(#F0FDFA, rgba(20, 184, 166, 0.15));
+
+  --cat-theatre-bar: light-dark(#B45309, #FBBF24);
+  --cat-theatre-fg: light-dark(#B45309, #FCD34D);
+  --cat-theatre-bg: light-dark(#FFFBEB, rgba(245, 158, 11, 0.15));
 
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
     color-scheme: dark;
@@ -67,6 +84,23 @@
     outline: 3px solid var(--color-accent);
     outline-offset: 2px;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.ticket-card {
+  box-shadow: var(--theme-card-shadow);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ticket-card:hover {
+  border-color: var(--theme-input-border-hover);
 }
 
 .field-input {
@@ -102,7 +136,7 @@
 }
 
 .ticket-perforation {
-  border-top: 2px dashed var(--color-line);
+  border-top: 1.5px dashed var(--color-line);
   position: relative;
 }
 
@@ -110,7 +144,7 @@
 .ticket-perforation::after {
   content: "";
   position: absolute;
-  top: -9px;
+  top: -8.5px;
   width: 16px;
   height: 16px;
   border-radius: 9999px;
@@ -119,11 +153,11 @@
 }
 
 .ticket-perforation::before {
-  left: -25px;
+  left: -28px;
 }
 
 .ticket-perforation::after {
-  right: -25px;
+  right: -28px;
 }
 
 dialog:modal {
@@ -133,8 +167,8 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(10, 14, 22, 0.55);
-  backdrop-filter: blur(2px);
+  background-color: rgba(10, 14, 22, 0.58);
+  backdrop-filter: blur(3px);
 }
 
 .admin-table-wrap {
@@ -167,7 +201,7 @@ dialog::backdrop {
     margin-block-end: 0.75rem;
     border: 1px solid var(--color-line);
     border-radius: 0.75rem;
-    padding: 0.75rem;
+    padding: 0.875rem;
     background-color: var(--color-surface);
   }
 

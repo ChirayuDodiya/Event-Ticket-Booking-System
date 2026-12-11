@@ -73,19 +73,21 @@ export default function EventsPage() {
     });
   }
 
+  const openSeatsTotal = events.reduce((sum, e) => sum + Math.max(0, e.seats_available), 0);
+
   return (
     <section aria-labelledby="events-heading">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 id="events-heading" className="text-2xl font-bold text-ink sm:text-3xl">
             Upcoming events
           </h1>
           <p className="mt-1 text-sm text-muted">
             {loading
-              ? 'Loading schedule...'
-              : `${events.length} ${events.length === 1 ? 'event' : 'events'}${
-                  hasActiveFilters ? ' matching your filters' : ' open for booking'
-                }`}
+              ? 'Loading live schedule...'
+              : `${events.length} ${events.length === 1 ? 'show' : 'shows'}${
+                  hasActiveFilters ? ' matching your filters' : ' scheduled'
+                } with ${openSeatsTotal.toLocaleString()} seats available`}
           </p>
         </div>
 
@@ -166,7 +168,7 @@ export default function EventsPage() {
       ) : null}
 
       {!loading && !error && events.length === 0 ? (
-        <div className="rounded-xl border border-line bg-surface p-8 text-center">
+        <div className="ticket-card rounded-xl border border-line bg-surface p-8 text-center">
           <h2 className="text-lg font-semibold text-ink">
             {hasActiveFilters ? 'No events match these filters' : 'No upcoming events yet'}
           </h2>
