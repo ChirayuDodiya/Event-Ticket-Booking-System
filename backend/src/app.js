@@ -8,9 +8,28 @@ const bookingsRoutes = require('./routes/bookings.routes');
 
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
+function parseAllowedOrigins(raw) {
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
 const app = express();
 
-app.use(cors());
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) {
+        return callback(null, true);
+      }
+      const normalized = origin.trim().replace(/\/+$/, '');
+      const allowed = parseAllowedOrigins(process.env.CORS_ORIGIN);
+      return callback(null, allowed.includes(normalized));
+    },
+  })
+);
 app.use(express.json());
 
 app.get('/api/health', (_req, res) => {
