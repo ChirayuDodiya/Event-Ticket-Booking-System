@@ -2,13 +2,15 @@
 
 A full-stack Event Ticket Booking System built using Test-Driven Development (TDD). Registered users can browse upcoming events, search across multiple filters, book tickets, and cancel eligible bookings, while administrators can create, update, delete events, and add seat inventory.
 
+**Live Application**: [https://event-ticket-booking-system-phi.vercel.app](https://event-ticket-booking-system-phi.vercel.app)
+
 ## Tech Stack
 
 - **Backend**: Node.js, Express, `pg`, `bcryptjs`, `jsonwebtoken`
 - **Database**: PostgreSQL (NeonDB for deployment/runtime; isolated Docker `postgres:16-alpine` for automated tests)
 - **Testing**: Jest, Supertest
-- **Frontend**: React, Tailwind CSS, HTML5, CSS3 *(pending implementation)*
-- **Workflow**: TDD (Red-Green-Refactor)
+- **Frontend**: React 19, Vite, Tailwind CSS v4, React Router, ESLint
+- **CI/CD & Workflow**: GitHub Actions, TDD (Red-Green-Refactor)
 
 ## Backend Architecture
 
@@ -82,7 +84,7 @@ npm install
 cp .env.example .env
 ```
 
-Edit `backend/.env` with your PostgreSQL `DATABASE_URL`, `JWT_SECRET`, and desired `PORT` (default `5000`).
+Edit `backend/.env` with your PostgreSQL `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` (e.g. `http://localhost:5173`), and desired `PORT` (default `5000`).
 
 Apply the schema and create an admin account:
 
@@ -120,22 +122,38 @@ npm run test:db:down
 
 ### 3. Frontend Setup
 
-*Pending — setup and run instructions will be added once the React + Tailwind frontend is implemented.*
+```bash
+cd frontend
+npm install
+cp .env.example .env
+```
+
+Optionally set `VITE_API_BASE_URL` in `frontend/.env` (for example `http://localhost:5000`, or leave blank in dev to use Vite's `/api` proxy).
+
+Start the frontend dev server, lint, or build:
+
+```bash
+npm run dev    # Vite dev server at http://localhost:5173
+npm run lint   # ESLint check
+npm run build  # Production bundle in frontend/dist
+```
 
 ## Test Report
+
+Full verbose suite results and coverage output are documented in [`TEST_REPORT.md`](TEST_REPORT.md).
 
 Latest full backend run via `cd backend && npm run test:coverage` against Docker PostgreSQL (`ticket_booking_test_db`):
 
 - **Test Suites**: `4 passed, 4 total` (`auth.test.js`, `events.test.js`, `bookings.test.js`, `health.test.js`)
-- **Tests**: `82 passed, 82 total` (`0 failed`)
-- **Duration**: `19.603 s`
+- **Tests**: `84 passed, 84 total` (`0 failed`)
+- **Duration**: `18.2 s`
 
 ```text
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   94.72 |    81.21 |   94.28 |    94.6 |
- src               |      92 |       50 |     100 |      92 |
+All files          |   94.84 |    81.59 |   94.52 |   94.71 |
+ src               |   94.11 |    66.66 |     100 |   93.93 |
  src/controllers   |      96 |      100 |     100 |      96 |
  src/db            |   64.28 |    26.66 |   33.33 |   64.28 |
  src/middleware    |      90 |    83.33 |     100 |      90 |
@@ -146,6 +164,8 @@ All files          |   94.72 |    81.21 |   94.28 |    94.6 |
  src/validators    |    97.7 |    84.31 |    90.9 |    97.7 |
 -------------------|---------|----------|---------|---------|-------------------
 ```
+
+Frontend verification: `cd frontend && npm run lint` (`0` errors, `0` warnings) and `cd frontend && npm run build` (`62` modules built cleanly).
 
 ## Screenshots
 
@@ -172,8 +192,11 @@ All files          |   94.72 |    81.21 |   94.28 |    94.6 |
 ### How AI Was Used
 - **Requirements & Architecture**: Extracted API contracts, business rules, and deliverable requirements from the assessment brief and organized the backend into `routes/`, `controllers/`, `services/`, `validators/`, `serializers/`, `middleware/`, and `db/`.
 - **Database & Test Isolation**: Drafted PostgreSQL DDL constraints (`CHECK`, `UNIQUE`, case-insensitive email index), NeonDB migration/admin seed scripts, and the Docker Compose (`postgres:16-alpine`) test isolation harness (`setupEnv.js` / `globalSetup.js`).
-- **TDD Implementation**: Authored failing Supertest integration tests (`RED`) before implementing each feature slice (`GREEN`) — covering auth, protected events CRUD/search, row-locked ticket booking/seat additions, user booking history, and transactional cancellation — then extracted validators/serializers cleanly (`REFACTOR`).
-- **Verification**: Ran concurrency and boundary-condition tests (sold-out events, price-snapshot immutability, started-event cancellation, double-cancel prevention) and updated `README.md` with observed coverage output.
+- **Backend TDD & Security**: Authored failing Supertest integration tests (`RED`) before implementing each feature slice (`GREEN`) — covering auth, protected events CRUD/search, row-locked ticket booking/seat additions, user booking history, transactional cancellation, and strict `CORS_ORIGIN` allowlisting — then extracted validators/serializers cleanly (`REFACTOR`).
+- **Frontend SPA & Design Polish**: Built the React + Tailwind CSS v4 interface (`LoginPage`, `RegisterPage`, `EventsPage`, `EventSearchBar`, `EventCard`, `BookingModal`, `BookingsPage`, `AdminPage`, `AdminEventForm`) guided by two-pass `/frontend-design` critiques and Modern Web Guidance patterns (semantic `<form>`/`<search>`/`<dialog>`, `autocomplete`, `:user-invalid` validation, `@container` responsive admin tables, INR `₹` formatting, and viewport-fitted auth cards).
+- **Light & Dark Theme**: Implemented `<meta name="color-scheme" content="light dark">`, an inline FOUC-prevention script in `frontend/index.html`, CSS `light-dark()` semantic and category-accent tokens in `frontend/src/index.css`, and a two-state `ThemeToggle` synchronized with OS preference and `localStorage`.
+- **CI/CD & Environment Config**: Configured `VITE_API_BASE_URL` for cross-origin frontend deployments, added ESLint (`npm run lint`) in `frontend/`, and created [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) with a PostgreSQL 16 service container for backend tests, frontend lint + build, build artifact upload, and an optional `DEPLOY_HOOK_URL` CD step.
+- **Verification & Diagnostics**: Verified concurrency/boundary backend tests (`84/84`), ran frontend lint/build checks, and used browser inspection and DNS checks to catch a stale Vite HMR transform and local DNS failures (`EAI_AGAIN`).
 
 ### Reflection on AI Impact
-Working in strict Red-Green-Refactor slices with an AI assistant accelerated boilerplate, SQL transaction drafting, and edge-case test authoring while keeping every change small and verifiable. Human review remained essential for architectural decisions — such as isolating tests from NeonDB via Docker, separating `validators/` and `serializers/` folders, preventing client role escalation on signup, and keeping commits local until review.
+Working in strict Red-Green-Refactor slices and structured UI iterations with an AI assistant accelerated SQL transaction drafting, edge-case test authoring, accessible HTML/CSS patterns, and CI/CD setup while keeping every change small and verifiable. Human review remained essential for steering product and engineering decisions — including isolating tests from NeonDB via Docker, separating `validators/` and `serializers/` folders, removing viewport scroll on registration, switching currency to `₹`, tightening `CORS_ORIGIN` instead of wildcarding, keeping seed credentials gitignored, and reviewing every Git commit and GitHub push manually.
