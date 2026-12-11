@@ -71,6 +71,8 @@ jobs:
         run: npm run lint
 
       - name: Build production bundle
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
         run: npm run build
 
       - name: Upload frontend build artifact
