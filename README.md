@@ -149,7 +149,20 @@ All files          |   94.72 |    81.21 |   94.28 |    94.6 |
 
 ## Screenshots
 
-*Pending — screenshots of the finished frontend application will be added after UI implementation.*
+### Sign Up / Authentication
+![Sign Up](ui/Signup.png)
+
+### Upcoming Events & Search
+![Upcoming Events](ui/Events.png)
+
+### Ticket Booking Modal
+![Book Tickets](ui/Booking.png)
+
+### My Bookings & Cancellation
+![My Bookings](ui/My%20Bookings.png)
+
+### Admin Event Management
+![Admin Panel](ui/admin.png)
 
 ## My AI Usage
 
